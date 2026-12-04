@@ -61,3 +61,47 @@ istore_3              // 결과 → c
   - `hello.exe` ❌: Windows용 실행 파일 형식 + x86 기계어로 번역된 결과라 Mac에서 실행 불가
   - `Hello.class` ⭕: 바이트코드는 특정 CPU용이 아니고, Mac용 JVM이 그 기계에 맞는 기계어로 바꿔 실행
   - 보완: 다른 건 "파일명"이 아니라 **실행 파일 형식**. 그리고 Mac에 **JVM(JDK/JRE)이 설치되어 있어야** 한다는 전제 조건 (5.1 JDK와 JRE)
+
+---
+
+## 3.4 컴파일러와 인터프리터 ★ (9:45) 📝
+- 강의일 2026-12-04 · **튜터 브리핑(영상 미시청)** · 이해도 5(튜터: 오류 종류·명령·위치·`.class` 미생성 4항목 모두 정확)
+
+### 핵심 개념
+1. **컴파일**은 실행 전에 전체를 한 번에 번역. 문법·타입 오류를 미리 잡고, 오류가 있으면 실행 파일(`.class`)이 만들어지지 않는다
+2. **인터프리트**는 실행하면서 한 줄씩 번역. 오류는 그 줄에 도달해야 드러난다
+3. **Java는 둘 다**: `javac`가 컴파일(소스 → 바이트코드), JVM이 바이트코드를 해석하고 자주 도는 부분은 **JIT**로 기계어로 미리 바꿈(보충). 그래서 오류가 둘로 갈린다 — 컴파일 오류(`javac` 단계) / 실행 오류(`java` 단계)
+4. 오류 메시지에서 **위치는 내 코드의 파일:줄**(`Shop.java:5`). 종류(컴파일 vs 실행)·명령(javac / java)과 함께 읽는다
+
+```mermaid
+flowchart TB
+  subgraph SW["SW 층"]
+    S1("Shop.java"):::entry --> S2("javac<br/>컴파일, 실행 전"):::svc
+    S2 --> S3[("Shop.class")]:::store
+    S3 --> S4("JVM<br/>해석 + JIT, 실행 중"):::svc
+    S2 -- "오류" --> S5("컴파일 오류<br/>.class 안 만듦"):::err
+    S4 -- "예외" --> S6("실행 오류<br/>프로그램 중단"):::err
+  end
+  subgraph HW["HW 층"]
+    H1[("RAM")]:::store
+    H2("CPU"):::svc
+  end
+  S3 -- "실행 시 적재" --> H1
+  H1 -- "Fetch" --> H2
+  S4 -- "기계어로 번역" --> H2
+
+  classDef entry fill:#F4C542,stroke:#1F2937,color:#000;
+  classDef svc   fill:#4F71BE,stroke:#1F2937,color:#fff;
+  classDef store fill:#4FAD5B,stroke:#1F2937,color:#fff;
+  classDef err   fill:#D9534F,stroke:#1F2937,color:#fff;
+  linkStyle default stroke:#4472C4,stroke-width:1.5px;
+```
+
+### 확인 질문 (약점 #7)
+```
+(가) Shop.java:5: error: incompatible types: possible lossy conversion from double to int
+(나) Exception in thread "main" java.lang.ArrayIndexOutOfBoundsException: Index 3 out of bounds for length 3
+        at Shop.main(Shop.java:12)
+```
+- Q. ① 컴파일/실행 오류 ② javac/java ③ 내 코드 위치 ④ (가)의 `.class` 생성 → ✅ 가: 컴파일 오류·javac·`Shop.java:5`·미생성 / 나: 실행 오류·java·`Shop.java:12`
+  - 표기는 확장자까지(`Shop.java:5`). 보충: `length 3`은 칸이 3개라 유효 인덱스가 0~2
